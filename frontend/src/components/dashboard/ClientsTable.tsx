@@ -26,7 +26,7 @@ export default function ClientsTable({ rows }: ClientsTableProps) {
           <TableRow>
             <TableCell>Cliente</TableCell>
             <TableCell align="right">Specs</TableCell>
-            <TableCell align="right">Ocorrências</TableCell>
+            <TableCell align="right">Itens</TableCell>
             <TableCell align="right">Itens (est.)</TableCell>
             <TableCell>% sem peso</TableCell>
             <TableCell>% sem AlterDataID</TableCell>

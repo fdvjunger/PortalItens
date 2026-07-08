@@ -36,6 +36,7 @@ const ITEM_COLUMNS = [
   'cliente',
   'item_type',
   'short_code',
+  'face_label',
   'schedule',
   'material_description',
   'mds',
@@ -151,13 +152,13 @@ export default function SpecDetailPage() {
         <Link component={RouterLink} to="/specs" underline="hover" color="inherit">
           Specs
         </Link>
-        <Typography color="text.primary">Spec {specId}</Typography>
+        <Typography color="text.primary">{detail?.spec_code || `Spec ${specId}`}</Typography>
       </Breadcrumbs>
 
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1 }}>
         <Box>
           <Typography variant="h4" fontWeight={700}>
-            Spec {specId}
+            {detail?.spec_code || `Spec ${specId}`}
           </Typography>
           {detail && (
             <Typography variant="body1" color="text.secondary">

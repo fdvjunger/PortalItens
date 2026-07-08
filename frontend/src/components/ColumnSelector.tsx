@@ -9,6 +9,7 @@ import {
   SelectChangeEvent,
 } from '@mui/material';
 import { ColumnMetadata } from '../api/specItemsApi';
+import { columnLabel } from '../utils/columnLabels';
 
 interface ColumnSelectorProps {
   columns: ColumnMetadata[];
@@ -30,12 +31,12 @@ export default function ColumnSelector({ columns, selected, onChange }: ColumnSe
         value={selected}
         onChange={handleChange}
         input={<OutlinedInput label="Colunas visíveis" />}
-        renderValue={(selectedValues) => selectedValues.join(', ')}
+        renderValue={(selectedValues) => selectedValues.map(columnLabel).join(', ')}
       >
         {columns.map((column) => (
           <MenuItem key={column.column_name} value={column.column_name}>
             <Checkbox checked={selected.includes(column.column_name)} />
-            <ListItemText primary={column.column_name} />
+            <ListItemText primary={columnLabel(column.column_name)} />
           </MenuItem>
         ))}
       </Select>

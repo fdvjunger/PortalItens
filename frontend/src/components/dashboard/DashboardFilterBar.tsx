@@ -3,7 +3,7 @@ import FilterAltOffIcon from '@mui/icons-material/FilterAltOff';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { useState } from 'react';
-import { FILTER_LABELS, SpecItemsFilterValues, emptySpecItemsFilters } from '../../types/filters';
+import { FACE_OPTIONS, FILTER_LABELS, SpecItemsFilterValues, emptySpecItemsFilters } from '../../types/filters';
 import { PRODUCTIVE_DASHBOARD_NOTE } from '../../utils/productiveDashboard';
 
 interface DashboardFilterBarProps {
@@ -65,6 +65,13 @@ export default function DashboardFilterBar({
         <Grid container spacing={2} sx={{ mt: 0.5 }}>
           <Grid item xs={12} sm={6} md={3}>
             <TextField fullWidth size="small" label={FILTER_LABELS.rating} value={values.rating} onChange={(e) => onChange('rating', e.target.value)} />
+          </Grid>
+          <Grid item xs={12} sm={6} md={3}>
+            <TextField fullWidth size="small" select label={FILTER_LABELS.face} value={values.face} onChange={(e) => onChange('face', e.target.value)}>
+              {FACE_OPTIONS.map((opt) => (
+                <MenuItem key={opt.value || 'all-faces'} value={opt.value}>{opt.label}</MenuItem>
+              ))}
+            </TextField>
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
             <TextField fullWidth size="small" select label={FILTER_LABELS.has_nace} value={values.has_nace} onChange={(e) => onChange('has_nace', e.target.value)}>

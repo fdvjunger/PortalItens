@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.db_schema import get_db_schema_config, qualified
 from app.services.catalog_identity import (
     build_canonical_item_key,
+    include_face_in_identity,
     include_radius_in_identity,
     normalize_bool,
     normalize_decimal,
@@ -84,6 +85,9 @@ def _create_catalog_item(
         "area_m2_per_m": _decimal_or_none(payload.get("area_m2_per_m")),
         "sch_mm": _decimal_or_none(payload.get("sch_mm")),
     }
+
+    if include_face_in_identity(payload.get("item_type")) and dimension_ids.get("face_id") is not None:
+        columns["face_id"] = dimension_ids.get("face_id")
 
     if include_radius_in_identity(payload.get("item_type")):
         columns["radius"] = _decimal_or_none(payload.get("radius"))
@@ -314,7 +318,7 @@ def upsert_spec_item_from_flat_payload(
         existing_catalog = _find_catalog_item_by_key(db, canonical_key)
         catalog_item_created = False
         if existing_catalog:
-            catalog_item_id = int(existing_catalog["catalog_item_id"])
+            catalog_item_id = int(existing_catalog.get("catalog_item_id") or existing_catalog["id"])
         else:
             catalog_item_id = _create_catalog_item(
                 db,

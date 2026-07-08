@@ -12,8 +12,8 @@ import {
 } from '@mui/material';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import { SpecItem } from '../api/specItemsApi';
-
 import EmptyState from './common/EmptyState';
+import { VIRTUAL_COLUMNS, columnLabel } from '../utils/columnLabels';
 
 interface DataTableProps {
   columns: string[];
@@ -60,22 +60,31 @@ export default function DataTable({
             <TableRow>
               <TableCell>Ações</TableCell>
               {columns.map((column) => (
-                <TableCell key={column}>
-                  <TableSortLabel
-                    active={sortBy === column}
-                    direction={sortBy === column ? sortDir : 'asc'}
-                    onClick={() => onSortChange(column)}
-                  >
-                    {column}
-                  </TableSortLabel>
+                <TableCell key={column} sx={{ whiteSpace: 'nowrap' }}>
+                  {VIRTUAL_COLUMNS.has(column) ? (
+                    columnLabel(column)
+                  ) : (
+                    <TableSortLabel
+                      active={sortBy === column}
+                      direction={sortBy === column ? sortDir : 'asc'}
+                      onClick={() => onSortChange(column)}
+                    >
+                      {columnLabel(column)}
+                    </TableSortLabel>
+                  )}
                 </TableCell>
               ))}
             </TableRow>
           </TableHead>
           <TableBody>
             {rows.map((row) => (
-              <TableRow key={row.id} hover>
-                <TableCell>
+              <TableRow
+                key={row.id}
+                hover
+                sx={{ cursor: 'pointer' }}
+                onClick={() => onView(row.id)}
+              >
+                <TableCell onClick={(e) => e.stopPropagation()}>
                   <IconButton size="small" onClick={() => onView(row.id)} aria-label="Ver detalhe">
                     <VisibilityIcon fontSize="small" />
                   </IconButton>

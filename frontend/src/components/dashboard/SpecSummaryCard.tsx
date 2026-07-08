@@ -23,7 +23,7 @@ export default function SpecSummaryCard({ row, onClick }: SpecSummaryCardProps) 
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
             <Box>
               <Typography variant="h6" sx={{ fontWeight: 700, color: stepTokens.neutral900 }}>
-                Spec {row.spec_id}
+                {row.spec_code || `Spec ${row.spec_id}`}
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 {row.cliente || '—'}

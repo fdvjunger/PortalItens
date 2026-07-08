@@ -9,6 +9,7 @@ export interface SpecItemsFilterValues {
   spec_id: string;
   has_nace: string;
   rating: string;
+  face: string;
   has_weight: string;
   has_alterdata: string;
   has_paint_area: string;
@@ -26,6 +27,7 @@ export const emptySpecItemsFilters: SpecItemsFilterValues = {
   spec_id: '',
   has_nace: '',
   rating: '',
+  face: '',
   has_weight: '',
   has_alterdata: '',
   has_paint_area: '',
@@ -43,11 +45,19 @@ export const FILTER_LABELS: Record<keyof SpecItemsFilterValues, string> = {
   spec_id: 'Spec',
   has_nace: 'Has NACE',
   rating: 'Rating',
+  face: 'Face',
   has_weight: 'Com peso',
   has_alterdata: 'Com AlterDataID',
   has_paint_area: 'Com área de pintura',
   has_material: 'Com material',
 };
+
+export const FACE_OPTIONS = [
+  { value: '', label: 'Todas' },
+  { value: 'FF', label: 'FF - Face plana' },
+  { value: 'RF', label: 'RF - Face com ressalto' },
+  { value: 'RTJ', label: 'RTJ - Junta de anel' },
+] as const;
 
 export function filtersToQuery(filters: SpecItemsFilterValues): Record<string, string | undefined> {
   const query: Record<string, string | undefined> = {};

@@ -53,6 +53,11 @@ export interface SpecItem {
   area_m2_per_m?: number | null;
   sch_mm?: number | null;
   radius?: number | null;
+  /** Face FF/RF/RTJ quando vinculada ao catálogo. */
+  face?: string | null;
+  face_description?: string | null;
+  face_label?: string | null;
+  item_description?: string | null;
   [key: string]: unknown;
 }
 
@@ -82,6 +87,7 @@ export interface SpecItemsQuery {
   has_alterdata?: string;
   has_paint_area?: string;
   has_material?: string;
+  face?: string;
   include_external_items?: string;
 }
 
@@ -115,6 +121,7 @@ export interface ClientSummaryRow {
 
 export interface SpecSummaryRow {
   spec_id: number;
+  spec_code?: string | null;
   cliente: string | null;
   revision: string | null;
   total_occurrences: number;
@@ -139,6 +146,7 @@ export interface ClientDetail {
 
 export interface SpecDetail {
   spec_id: number;
+  spec_code?: string | null;
   cliente: string | null;
   revision: string | null;
   total_occurrences: number;

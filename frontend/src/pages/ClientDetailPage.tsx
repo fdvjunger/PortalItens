@@ -33,7 +33,7 @@ import {
 import { decodeRouteParam, specPath } from '../utils/navigation';
 import { buildDataQualitySummary } from '../utils/dataQualitySummary';
 
-const ITEM_COLUMNS = ['id', 'spec_id', 'item_type', 'short_code', 'schedule', 'material_description', 'weight', 'alterDataID'];
+const ITEM_COLUMNS = ['id', 'spec_id', 'item_type', 'short_code', 'face_label', 'schedule', 'material_description', 'weight', 'alterDataID'];
 
 export default function ClientDetailPage() {
   const { cliente: clienteParam } = useParams();
@@ -191,7 +191,7 @@ export default function ClientDetailPage() {
                         sx={{ cursor: 'pointer' }}
                         onClick={() => navigate(specPath(spec.spec_id))}
                       >
-                        <TableCell sx={{ fontWeight: 600 }}>{spec.spec_id}</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>{spec.spec_code || spec.spec_id}</TableCell>
                         <TableCell>{spec.revision || '—'}</TableCell>
                         <TableCell align="right">{spec.total_occurrences.toLocaleString('pt-BR')}</TableCell>
                         <TableCell align="right">{spec.total_items_estimate.toLocaleString('pt-BR')}</TableCell>

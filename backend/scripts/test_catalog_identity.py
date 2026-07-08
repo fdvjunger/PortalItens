@@ -3,7 +3,9 @@
 from decimal import Decimal
 
 from app.services.catalog_identity import (
+    alterdata_optional_for_item_type,
     build_canonical_item_key,
+    include_face_in_identity,
     include_radius_in_identity,
 )
 
@@ -19,12 +21,21 @@ def check(name: str, condition: bool) -> None:
         failed += 1
 
 
-check("radius only for curves", include_radius_in_identity("LR ELL 90 DEG"))
+check("radius only for curves ELL", include_radius_in_identity("LR ELL 90 DEG"))
+check("radius for ELBOW", include_radius_in_identity("LR ELBOW 90 DEG"))
 check("radius not for pipe", not include_radius_in_identity("PIPE"))
+
+check("face for flange", include_face_in_identity("WN FLANGE"))
+check("face for paddle blank", include_face_in_identity("PADDLE BLANK"))
+check("face for spectacle blank", include_face_in_identity("SPECTACLE BLANK"))
+check("face for bleed ring", include_face_in_identity("BLEED RING"))
+check("face not for pipe", not include_face_in_identity("PIPE"))
+check("alterdata optional for flange", alterdata_optional_for_item_type("BLIND FLANGE"))
+check("alterdata required for pipe", not alterdata_optional_for_item_type("PIPE"))
 
 key_sch40 = build_canonical_item_key(
     {
-        "item_type": "LR ELL 90 DEG",
+        "item_type": "LR ELBOW 90 DEG",
         "short_code": "ELL",
         "nps": Decimal("4"),
         "schedule": "SCH40",
@@ -41,7 +52,7 @@ key_sch40 = build_canonical_item_key(
 )
 key_sch80 = build_canonical_item_key(
     {
-        "item_type": "LR ELL 90 DEG",
+        "item_type": "LR ELBOW 90 DEG",
         "short_code": "ELL",
         "nps": Decimal("4"),
         "schedule": "SCH80",
@@ -66,9 +77,32 @@ pipe_key = build_canonical_item_key(
         "nps": Decimal("2"),
         "schedule": "SCH40",
         "radius": Decimal("99"),
+        "face": "RF",
     }
 )
 check("pipe ignores radius in key", "radius=" not in pipe_key)
+check("pipe ignores face in key", "face=" not in pipe_key)
+
+ff_key = build_canonical_item_key(
+    {
+        "item_type": "BLIND FLANGE",
+        "short_code": "BLF",
+        "nps": Decimal("4"),
+        "rating": "150",
+        "face": "FF",
+    }
+)
+rf_key = build_canonical_item_key(
+    {
+        "item_type": "BLIND FLANGE",
+        "short_code": "BLF",
+        "nps": Decimal("4"),
+        "rating": "150",
+        "face": "RF",
+    }
+)
+check("face change produces different key", ff_key != rf_key)
+check("face present in flange key", "face=FF" in ff_key)
 
 if failed:
     raise SystemExit(1)

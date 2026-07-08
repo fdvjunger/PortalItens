@@ -29,6 +29,7 @@ cases_include = [
     "PIPE",
     "FLANGE",
     "LR ELL 90 DEG",
+    "LR ELBOW 90 DEG",
     "TEE",
     "REDUCER",
     None,

@@ -11,6 +11,11 @@ from app.services.dashboard_productivity import (
     append_productive_exclusion,
     parse_include_external_items,
 )
+from app.services.catalog_identity import (
+    build_item_technical_description,
+    face_identity_sql,
+    format_face_label,
+)
 from app.services.catalog_item_upsert_service import (
     CatalogUpsertError,
     deactivate_spec_occurrence,
@@ -52,6 +57,7 @@ FILTERABLE_COLUMNS = [
     "spec_id",
     "has_nace",
     "rating",
+    "face",
 ]
 
 QUALITY_FILTER_FIELDS = (
@@ -60,6 +66,8 @@ QUALITY_FILTER_FIELDS = (
     "has_paint_area",
     "has_material",
 )
+
+FACE_ENRICHED_FIELDS = ("face", "face_description", "face_label", "item_description")
 
 
 def _read_from() -> str:
@@ -84,7 +92,7 @@ def get_column_metadata(db: Session) -> list[dict[str, Any]]:
         """
     )
     rows = db.execute(query, {"table_schema": schema_value, "table_name": object_name}).mappings().all()
-    return [
+    columns = [
         {
             "column_name": row["column_name"],
             "data_type": row["data_type"],
@@ -96,9 +104,33 @@ def get_column_metadata(db: Session) -> list[dict[str, Any]]:
         for row in rows
     ]
 
+    # Campos enriquecidos via catalog_faces (não existem em spec_items flat).
+    next_pos = max((col["ordinal_position"] for col in columns), default=0) + 1
+    existing = {col["column_name"] for col in columns}
+    for name in FACE_ENRICHED_FIELDS:
+        if name in existing:
+            continue
+        columns.append(
+            {
+                "column_name": name,
+                "data_type": "text",
+                "is_nullable": True,
+                "ordinal_position": next_pos,
+                "numeric_precision": None,
+                "numeric_scale": None,
+            }
+        )
+        next_pos += 1
+    return columns
+
 
 def get_valid_column_names(db: Session) -> list[str]:
-    return [col["column_name"] for col in get_column_metadata(db)]
+    # Colunas reais da fonte (ordenação/SQL); campos enriquecidos ficam só na metadata da API.
+    return [
+        col["column_name"]
+        for col in get_column_metadata(db)
+        if col["column_name"] not in FACE_ENRICHED_FIELDS
+    ]
 
 
 def validate_sort_column(sort_by: str | None, valid_columns: list[str]) -> str:
@@ -160,7 +192,8 @@ def _build_filters(
         value = params.get(column)
         if value is None or value == "":
             continue
-        if column not in valid_columns:
+        # face é virtual (enrich via catalog_faces); demais exigem coluna na fonte.
+        if column != "face" and column not in valid_columns:
             continue
 
         if column == "has_nace":
@@ -173,6 +206,26 @@ def _build_filters(
         if column == "spec_id":
             conditions.append(f"{quote_identifier(column)} = :filter_{column}")
             bind[f"filter_{column}"] = int(value)
+            continue
+
+        if column == "face":
+            cfg = get_db_schema_config()
+            schema = cfg.get("schema") or "public"
+            sci = cfg.get("spec_catalog_items_table") or f"{schema}.spec_catalog_items"
+            ci = cfg.get("catalog_items_table") or f"{schema}.catalog_items"
+            faces = f"{schema}.catalog_faces"
+            source_alias = _read_from()
+            conditions.append(
+                f"""EXISTS (
+                    SELECT 1
+                    FROM {sci} sci_face
+                    JOIN {ci} ci_face ON ci_face.id = sci_face.catalog_item_id
+                    JOIN {faces} cf_face ON cf_face.id = ci_face.face_id
+                    WHERE sci_face.legacy_spec_item_id = {source_alias}.id
+                      AND UPPER(LTRIM(RTRIM(cf_face.face))) = :filter_face
+                )"""
+            )
+            bind["filter_face"] = str(value).strip().upper()
             continue
 
         conditions.append(f"{quote_identifier(column)} {like_op} :filter_{column}")
@@ -198,6 +251,67 @@ def _pagination_clause() -> str:
     if dialect == "mssql":
         return "OFFSET :offset ROWS FETCH NEXT :limit ROWS ONLY"
     return "LIMIT :limit OFFSET :offset"
+
+
+def _enrich_items_with_face(db: Session, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Anexa face/face_description/face_label/item_description via catalog_faces (somente leitura)."""
+    if not items:
+        return items
+
+    ids = [int(item["id"]) for item in items if item.get("id") is not None]
+    if not ids:
+        return items
+
+    cfg = get_db_schema_config()
+    schema = cfg.get("schema") or "public"
+    sci = cfg.get("spec_catalog_items_table") or f"{schema}.spec_catalog_items"
+    ci = cfg.get("catalog_items_table") or f"{schema}.catalog_items"
+    faces = f"{schema}.catalog_faces"
+
+    try:
+        rows = db.execute(
+            text(
+                f"""
+                SELECT
+                    sci.legacy_spec_item_id AS occurrence_id,
+                    cf.face AS face,
+                    cf.description AS face_description
+                FROM {sci} sci
+                JOIN {ci} ci ON ci.id = sci.catalog_item_id
+                LEFT JOIN {faces} cf ON cf.id = ci.face_id
+                WHERE sci.legacy_spec_item_id IN :ids
+                """
+            ).bindparams(bindparam("ids", expanding=True)),
+            {"ids": ids},
+        ).mappings().all()
+    except Exception:
+        # Sem vínculo catálogo/face: ainda monta descrição técnica sem face.
+        for item in items:
+            item.setdefault("face", None)
+            item.setdefault("face_description", None)
+            item.setdefault("face_label", None)
+            item["item_description"] = build_item_technical_description(item)
+        return items
+
+    by_id: dict[int, dict[str, Any]] = {}
+    for row in rows:
+        occurrence_id = int(row["occurrence_id"])
+        face = row.get("face")
+        face_description = row.get("face_description")
+        by_id[occurrence_id] = {
+            "face": face,
+            "face_description": face_description,
+            "face_label": format_face_label(face, face_description),
+        }
+
+    for item in items:
+        enrichment = by_id.get(int(item["id"]), {})
+        item["face"] = enrichment.get("face")
+        item["face_description"] = enrichment.get("face_description")
+        item["face_label"] = enrichment.get("face_label")
+        item["item_description"] = build_item_technical_description(item)
+
+    return items
 
 
 def list_spec_items(
@@ -238,7 +352,7 @@ def list_spec_items(
         """
     )
     rows = db.execute(data_query, bind_with_pagination).mappings().all()
-    items = [dict(row) for row in rows]
+    items = _enrich_items_with_face(db, [dict(row) for row in rows])
 
     return {
         "page": page,
@@ -251,7 +365,10 @@ def list_spec_items(
 def get_spec_item_by_id(db: Session, item_id: int) -> dict[str, Any] | None:
     query = text(f"SELECT * FROM {_read_from()} WHERE {quote_identifier('id')} = :id")
     row = db.execute(query, {"id": item_id}).mappings().first()
-    return dict(row) if row else None
+    if not row:
+        return None
+    enriched = _enrich_items_with_face(db, [dict(row)])
+    return enriched[0]
 
 
 def fetch_items_for_export(
@@ -262,18 +379,42 @@ def fetch_items_for_export(
     sort_dir: str = "asc",
     **filters: Any,
 ) -> tuple[list[str], list[dict[str, Any]]]:
+    """
+    Exporta ocorrências com os mesmos filtros da listagem.
+    Colunas virtuais (face, face_label, face_description, item_description)
+    são preenchidas no enrich e incluídas no Excel quando solicitadas.
+    """
     valid_columns = get_valid_column_names(db)
-    export_columns = columns if columns else valid_columns
-    export_columns = [col for col in export_columns if col in valid_columns]
+    enriched_allowed = set(FACE_ENRICHED_FIELDS)
+    all_allowed = set(valid_columns) | enriched_allowed
+
+    if columns:
+        # Mantém a ordem pedida pela UI; ignora nomes desconhecidos.
+        export_columns = [col for col in columns if col in all_allowed]
+    else:
+        export_columns = [*valid_columns, *FACE_ENRICHED_FIELDS]
 
     if not export_columns:
-        export_columns = valid_columns
+        export_columns = [*valid_columns, *FACE_ENRICHED_FIELDS]
 
-    sort_column = validate_sort_column(sort_by, valid_columns)
+    # SELECT só colunas físicas existentes em spec_items.
+    physical_columns = [col for col in export_columns if col in valid_columns]
+    if "id" not in physical_columns:
+        physical_columns = ["id", *physical_columns]
+    # Campos usados na descrição técnica — buscamos sempre para montar item_description.
+    for required in ("item_type", "nps", "nps_polegadas", "schedule", "geometric_standard",
+                     "material_description", "has_nace", "end_conn_1", "end_conn_2", "rating", "mds"):
+        if required in valid_columns and required not in physical_columns:
+            physical_columns.append(required)
+
+    sort_column = validate_sort_column(
+        sort_by if sort_by in valid_columns else "id",
+        valid_columns,
+    )
     direction = "DESC" if sort_dir.lower() == "desc" else "ASC"
     where_clause, bind = _build_filters(filters, valid_columns)
 
-    select_list = ", ".join(quote_identifier(col) for col in export_columns)
+    select_list = ", ".join(quote_identifier(col) for col in physical_columns)
     data_query = text(
         f"""
         SELECT {select_list}
@@ -283,7 +424,14 @@ def fetch_items_for_export(
         """
     )
     rows = db.execute(data_query, bind).mappings().all()
-    return export_columns, [dict(row) for row in rows]
+    enriched = _enrich_items_with_face(db, [dict(row) for row in rows])
+
+    # Garante face na saída se a UI pediu face_label/face_description.
+    if any(col in export_columns for col in ("face_label", "face_description")) and "face" not in export_columns:
+        # Não força inserir; só se já estava pedido face_label basta.
+        pass
+
+    return export_columns, enriched
 
 
 def get_dashboard_stats(db: Session, **filters: Any) -> dict[str, Any]:
@@ -452,6 +600,9 @@ def get_dashboard_stats(db: Session, **filters: Any) -> dict[str, Any]:
 
     has_alterdata = _quality_flag("has_alterdata")
     alterdata_exists = f"EXISTS (SELECT 1 FROM {alterdata_table} cai_filter WHERE cai_filter.catalog_item_id = ci.id)"
+    face_family_sql = face_identity_sql("it.item_type")
+    # Famílias com face (FF/RF/RTJ) não devem contar ausência de AlterData como incompleto.
+    missing_alterdata_sql = f"(NOT ({face_family_sql}) AND NOT {alterdata_exists})"
     if has_alterdata is not None:
         catalog_conditions.append(alterdata_exists if has_alterdata else f"NOT {alterdata_exists}")
 
@@ -475,6 +626,7 @@ def get_dashboard_stats(db: Session, **filters: Any) -> dict[str, Any]:
                 COUNT(*) AS total,
                 SUM(CASE WHEN ci.weight IS NOT NULL AND ci.weight <> 0 THEN 1 ELSE 0 END) AS with_weight,
                 SUM(CASE WHEN {alterdata_exists} THEN 1 ELSE 0 END) AS with_alterdata,
+                SUM(CASE WHEN {missing_alterdata_sql} THEN 1 ELSE 0 END) AS without_alterdata,
                 SUM(CASE WHEN ci.area_m2_per_m IS NOT NULL THEN 1 ELSE 0 END) AS with_paint_area,
                 SUM(CASE WHEN ci.material_id IS NOT NULL THEN 1 ELSE 0 END) AS with_material
             {catalog_from}
@@ -489,7 +641,7 @@ def get_dashboard_stats(db: Session, **filters: Any) -> dict[str, Any]:
     with_alterdata = int(catalog_quality["with_alterdata"] or 0)
     with_paint_area = int(catalog_quality["with_paint_area"] or 0)
     with_material = int(catalog_quality["with_material"] or 0)
-    without_alterdata = total - with_alterdata
+    without_alterdata = int(catalog_quality["without_alterdata"] or 0)
 
     deduplication_percent = 0.0
     if total_occurrences > 0 and unique_catalog_items is not None:
@@ -526,7 +678,7 @@ def get_dashboard_stats(db: Session, **filters: Any) -> dict[str, Any]:
                 COALESCE(it.item_type, '(sem família)') AS item_type,
                 COUNT(*) AS total,
                 SUM(CASE WHEN ci.weight IS NULL OR ci.weight = 0 THEN 1 ELSE 0 END) AS without_weight,
-                SUM(CASE WHEN NOT {alterdata_exists} THEN 1 ELSE 0 END) AS without_alterdata,
+                SUM(CASE WHEN {missing_alterdata_sql} THEN 1 ELSE 0 END) AS without_alterdata,
                 SUM(CASE WHEN ci.area_m2_per_m IS NULL THEN 1 ELSE 0 END) AS without_paint_area,
                 SUM(CASE WHEN ci.material_id IS NULL THEN 1 ELSE 0 END) AS without_material
             {catalog_from}
@@ -682,6 +834,48 @@ def _enrich_quality_percentages(item: dict[str, Any], denom_field: str = "total_
     return item
 
 
+def _enrich_specs_with_code(db: Session, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Anexa spec_code (ex.: 01C21) a partir da tabela specs."""
+    if not rows:
+        return rows
+
+    for row in rows:
+        row.setdefault("spec_code", None)
+
+    ids = sorted({int(row["spec_id"]) for row in rows if row.get("spec_id") is not None})
+    if not ids:
+        return rows
+
+    result = db.execute(
+        text("SELECT id, spec_code, revision FROM specs WHERE id IN :ids").bindparams(
+            bindparam("ids", expanding=True)
+        ),
+        {"ids": ids},
+    ).mappings().all()
+    by_id = {int(row["id"]): dict(row) for row in result}
+
+    for row in rows:
+        meta = by_id.get(int(row["spec_id"])) if row.get("spec_id") is not None else None
+        if not meta:
+            continue
+        row["spec_code"] = meta.get("spec_code")
+        # Preferir revisão canônica de specs quando disponíveis.
+        if meta.get("revision") and not row.get("revision"):
+            row["revision"] = meta.get("revision")
+
+    return rows
+
+
+def _lookup_spec_code(db: Session, spec_id: int) -> tuple[str | None, str | None]:
+    row = db.execute(
+        text("SELECT spec_code, revision FROM specs WHERE id = :id"),
+        {"id": spec_id},
+    ).mappings().first()
+    if not row:
+        return None, None
+    return row.get("spec_code"), row.get("revision")
+
+
 def _prepare_dashboard_scope(db: Session, **filters: Any) -> tuple[str, str, dict[str, Any], bool]:
     source = _read_from()
     valid_columns = get_valid_column_names(db)
@@ -757,7 +951,10 @@ def list_specs_summary(db: Session, **filters: Any) -> dict[str, Any]:
         bind,
     ).mappings().all()
 
-    items = [_enrich_quality_percentages(dict(row)) for row in rows]
+    items = _enrich_specs_with_code(
+        db,
+        [_enrich_quality_percentages(dict(row)) for row in rows],
+    )
 
     return {
         "items": items,
@@ -791,7 +988,10 @@ def get_client_detail(db: Session, cliente: str, **filters: Any) -> dict[str, An
         bind,
     ).mappings().all()
 
-    specs = [_enrich_quality_percentages(dict(row)) for row in spec_rows]
+    specs = _enrich_specs_with_code(
+        db,
+        [_enrich_quality_percentages(dict(row)) for row in spec_rows],
+    )
 
     summary_total = sum(int(row.get("total_occurrences") or 0) for row in specs)
     summary_without_weight = sum(int(row.get("without_weight") or 0) for row in specs)
@@ -838,11 +1038,14 @@ def get_spec_detail(db: Session, spec_id: int, **filters: Any) -> dict[str, Any]
         ),
         bind,
     ).mappings().first()
+    spec_code, specs_revision = _lookup_spec_code(db, spec_id)
+    revision = (meta["revision"] if meta else None) or specs_revision
 
     return {
         "spec_id": spec_id,
+        "spec_code": spec_code,
         "cliente": meta["cliente"] if meta else None,
-        "revision": meta["revision"] if meta else None,
+        "revision": revision,
         "total_occurrences": stats["total_occurrences"],
         "unique_catalog_items": stats["unique_catalog_items"],
         "distribution": stats["distribution"],
@@ -964,5 +1167,5 @@ def delete_spec_item(db: Session, item_id: int) -> None:
     if _use_catalog_writes():
         deactivate_spec_occurrence(db, item_id)
         return
-    raise CatalogUpsertError("DELETE direto nÃ£o suportado no modo legado.")
+    raise CatalogUpsertError("DELETE direto não suportado no modo legado.")
 

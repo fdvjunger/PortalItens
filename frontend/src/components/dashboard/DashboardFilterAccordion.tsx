@@ -15,7 +15,7 @@ import FilterAltOffIcon from '@mui/icons-material/FilterAltOff';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { useState } from 'react';
-import { FILTER_LABELS, SpecItemsFilterValues, emptySpecItemsFilters } from '../../types/filters';
+import { FILTER_LABELS, FACE_OPTIONS, SpecItemsFilterValues, emptySpecItemsFilters } from '../../types/filters';
 
 interface DashboardFilterAccordionProps {
   values: SpecItemsFilterValues;
@@ -134,6 +134,22 @@ export default function DashboardFilterAccordion({
                 value={values.schedule}
                 onChange={(e) => onChange('schedule', e.target.value)}
               />
+            </Grid>
+            <Grid item xs={12} sm={6} md={4} lg={3}>
+              <TextField
+                fullWidth
+                size="small"
+                select
+                label={FILTER_LABELS.face}
+                value={values.face}
+                onChange={(e) => onChange('face', e.target.value)}
+              >
+                {FACE_OPTIONS.map((opt) => (
+                  <MenuItem key={opt.value || 'all-faces'} value={opt.value}>
+                    {opt.label}
+                  </MenuItem>
+                ))}
+              </TextField>
             </Grid>
             <Grid item xs={12} sm={6} md={4} lg={3}>
               <TextField

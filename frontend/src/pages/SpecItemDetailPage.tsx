@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   CardContent,
+  Chip,
   CircularProgress,
   Grid,
   Typography,
@@ -18,6 +19,8 @@ function formatValue(value: unknown): string {
   if (typeof value === 'boolean') return value ? 'Sim' : 'Não';
   return String(value);
 }
+
+const HIDDEN_IN_GRID = new Set(['item_description', 'face_label']);
 
 export default function SpecItemDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -46,7 +49,9 @@ export default function SpecItemDetailPage() {
     return <Alert severity="error">{error}</Alert>;
   }
 
-  const fields = Object.keys(item).sort((a, b) => a.localeCompare(b));
+  const fields = Object.keys(item)
+    .filter((field) => !HIDDEN_IN_GRID.has(field))
+    .sort((a, b) => a.localeCompare(b));
 
   return (
     <Box>
@@ -61,6 +66,21 @@ export default function SpecItemDetailPage() {
       <Typography variant="h4" gutterBottom>
         Item #{item.id}
       </Typography>
+
+      {item.item_description && (
+        <Typography variant="body1" color="text.secondary" sx={{ mb: 2, maxWidth: 900 }}>
+          {item.item_description}
+        </Typography>
+      )}
+
+      {(item.face_label || item.face) && (
+        <Chip
+          color="primary"
+          variant="outlined"
+          label={item.face_label || item.face}
+          sx={{ mb: 2 }}
+        />
+      )}
 
       <Card>
         <CardContent>

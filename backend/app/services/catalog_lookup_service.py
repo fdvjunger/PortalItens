@@ -183,6 +183,34 @@ def find_or_create_client_id(db: Session, value: Any) -> int | None:
     )
 
 
+def find_or_create_face_id(db: Session, value: Any) -> int | None:
+    """Resolve face FF/RF/RTJ. Usa colunas reais do Postgres (id, face)."""
+    normalized = normalize_text(value)
+    if normalized is None:
+        return None
+
+    full_table = qualified("catalog_faces")
+    existing = db.execute(
+        text(
+            f"""
+            SELECT {quote_identifier('id')} AS id
+            FROM {full_table}
+            WHERE UPPER(LTRIM(RTRIM({quote_identifier('face')}))) = :normalized
+            """
+        ),
+        {"normalized": normalized},
+    ).mappings().first()
+    if existing:
+        return int(existing["id"])
+
+    return _insert_returning_id(
+        db,
+        table="catalog_faces",
+        id_column="id",
+        columns={"face": str(value).strip().upper(), "description": str(value).strip().upper()},
+    )
+
+
 def find_or_create_nps_id(db: Session, value: Any) -> int | None:
     normalized = normalize_decimal(value)
     if normalized is None:
@@ -226,4 +254,5 @@ def resolve_catalog_dimension_ids(db: Session, payload: dict[str, Any]) -> dict[
         "seam_type_id": find_or_create_seam_type_id(db, payload.get("pipe_seam_type")),
         "geometric_standard_id": find_or_create_geometric_standard_id(db, payload.get("geometric_standard")),
         "client_id": find_or_create_client_id(db, payload.get("cliente")),
+        "face_id": find_or_create_face_id(db, payload.get("face") or payload.get("face_code")),
     }

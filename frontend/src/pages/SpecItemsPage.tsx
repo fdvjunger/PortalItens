@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Alert,
@@ -15,6 +15,7 @@ import DescriptionIcon from '@mui/icons-material/Description';
 import ColumnSelector from '../components/ColumnSelector';
 import DataTable from '../components/DataTable';
 import FilterBar from '../components/FilterBar';
+import ActiveFilterChips from '../components/dashboard/ActiveFilterChips';
 import { emptySpecItemsFilters, SpecItemsFilterValues } from '../types/filters';
 import {
   ColumnMetadata,
@@ -26,19 +27,25 @@ import {
   getColumns,
   getSpecItems,
 } from '../api/specItemsApi';
+import { VIRTUAL_COLUMNS } from '../utils/columnLabels';
 
 const DEFAULT_VISIBLE_COLUMNS = [
   'id',
   'cliente',
   'item_type',
   'short_code',
+  'face_label',
+  'item_description',
   'schedule',
   'material_description',
   'mds',
+  'rating',
   'spec_id',
   'has_nace',
   'alterDataID',
 ];
+
+const ENSURE_IN_SELECTOR = ['face', 'face_label', 'face_description', 'item_description'] as const;
 
 const initialFilters: SpecItemsFilterValues = { ...emptySpecItemsFilters };
 
@@ -66,11 +73,25 @@ export default function SpecItemsPage() {
   useEffect(() => {
     getColumns()
       .then((data) => {
-        setColumns(data);
-        const available = data.map((c) => c.column_name);
-        setVisibleColumns(
-          DEFAULT_VISIBLE_COLUMNS.filter((col) => available.includes(col)),
+        const byName = new Map(data.map((c) => [c.column_name, c]));
+        let nextPos = Math.max(0, ...data.map((c) => c.ordinal_position)) + 1;
+        for (const name of ENSURE_IN_SELECTOR) {
+          if (!byName.has(name)) {
+            byName.set(name, {
+              column_name: name,
+              data_type: 'text',
+              is_nullable: true,
+              ordinal_position: nextPos,
+            });
+            nextPos += 1;
+          }
+        }
+        const merged = Array.from(byName.values()).sort(
+          (a, b) => a.ordinal_position - b.ordinal_position,
         );
+        setColumns(merged);
+        const available = new Set(merged.map((c) => c.column_name));
+        setVisibleColumns(DEFAULT_VISIBLE_COLUMNS.filter((col) => available.has(col)));
       })
       .catch(() => setError('Não foi possível carregar colunas.'));
   }, []);
@@ -83,7 +104,7 @@ export default function SpecItemsPage() {
         page: page + 1,
         page_size: pageSize,
         global_search: filters.global_search || undefined,
-        sort_by: sortBy,
+        sort_by: VIRTUAL_COLUMNS.has(sortBy) ? 'id' : sortBy,
         sort_dir: sortDir,
         cliente: filters.cliente || undefined,
         item_type: filters.item_type || undefined,
@@ -94,6 +115,7 @@ export default function SpecItemsPage() {
         spec_id: filters.spec_id || undefined,
         has_nace: filters.has_nace || undefined,
         rating: filters.rating || undefined,
+        face: filters.face || undefined,
         has_weight: filters.has_weight || undefined,
         has_alterdata: filters.has_alterdata || undefined,
         has_paint_area: filters.has_paint_area || undefined,
@@ -117,7 +139,13 @@ export default function SpecItemsPage() {
     setPage(0);
   };
 
+  const handleClearFilters = () => {
+    setFilters({ ...emptySpecItemsFilters });
+    setPage(0);
+  };
+
   const handleSortChange = (column: string) => {
+    if (VIRTUAL_COLUMNS.has(column)) return;
     if (sortBy === column) {
       setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
     } else {
@@ -126,26 +154,36 @@ export default function SpecItemsPage() {
     }
   };
 
-  const buildActiveFilters = () => {
-    const active: Record<string, string> = {};
-    (Object.keys(filters) as Array<keyof SpecItemsFilterValues>).forEach((key) => {
-      if (key !== 'global_search' && filters[key]) {
-        active[key] = filters[key];
-      }
-    });
-    return active;
-  };
+  const exportColumnList = useMemo(() => {
+    const cols = [...visibleColumns];
+    // Garante face no Excel quando o usuário vê face_label.
+    if (cols.includes('face_label') && !cols.includes('face')) {
+      const idx = cols.indexOf('face_label');
+      cols.splice(idx, 0, 'face');
+    }
+    if (!cols.includes('item_description') && visibleColumns.includes('item_description')) {
+      cols.push('item_description');
+    }
+    return cols;
+  }, [visibleColumns]);
 
   const handleExport = async () => {
     setExporting(true);
     setError(null);
     try {
+      const activeFilters: Record<string, string> = {};
+      (Object.keys(filters) as Array<keyof SpecItemsFilterValues>).forEach((key) => {
+        if (key !== 'global_search' && filters[key]) {
+          activeFilters[key] = filters[key];
+        }
+      });
+
       const blob = await exportExcel({
         global_search: filters.global_search,
-        filters: buildActiveFilters(),
-        sort_by: sortBy,
+        filters: activeFilters,
+        sort_by: VIRTUAL_COLUMNS.has(sortBy) ? 'id' : sortBy,
         sort_dir: sortDir,
-        columns: visibleColumns,
+        columns: exportColumnList,
       });
       downloadBlob(blob, 'spec_items_export.xlsx');
       setSnackbar({
@@ -185,16 +223,22 @@ export default function SpecItemsPage() {
 
   return (
     <Box>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
+      <Stack
+        direction={{ xs: 'column', md: 'row' }}
+        justifyContent="space-between"
+        alignItems={{ xs: 'stretch', md: 'center' }}
+        spacing={2}
+        mb={2}
+      >
         <Box>
           <Typography variant="h4" gutterBottom sx={{ mb: 0.5 }}>
             Itens / Ocorrências
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Listagem detalhada de ocorrências em spec, com exportação e importação.
+            Listagem detalhada com face (FF/RF/RTJ), filtros e exportação Excel alinhados à tela.
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1}>
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
           <Button
             variant="outlined"
             startIcon={exportingTemplate ? <CircularProgress size={18} /> : <DescriptionIcon />}
@@ -229,7 +273,17 @@ export default function SpecItemsPage() {
 
       <Box mb={2}>
         <FilterBar values={filters} onChange={handleFilterChange} />
+        <Box sx={{ mt: 1, display: 'flex', justifyContent: 'flex-end' }}>
+          <Button size="small" onClick={handleClearFilters}>
+            Limpar filtros
+          </Button>
+        </Box>
       </Box>
+
+      <ActiveFilterChips
+        values={filters}
+        onRemove={(field) => handleFilterChange(field, '')}
+      />
 
       <Box mb={2}>
         <ColumnSelector

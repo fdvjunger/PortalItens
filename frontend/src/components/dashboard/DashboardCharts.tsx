@@ -60,7 +60,7 @@ export default function DashboardCharts({ stats }: DashboardChartsProps) {
       </Grid>
 
       <Grid item xs={12} lg={6}>
-        <ChartCard title="Top clientes por ocorrências" subtitle="Volume em specs">
+        <ChartCard title="Top clientes por itens" subtitle="Volume em specs">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={clientsData}>
               <CartesianGrid strokeDasharray="3 3" stroke={stepTokens.border} />

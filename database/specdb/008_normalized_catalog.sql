@@ -102,6 +102,21 @@ BEGIN
 END;
 GO
 
+IF OBJECT_ID('dbo.catalog_faces', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.catalog_faces (
+        id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        face NVARCHAR(20) NOT NULL,
+        description NVARCHAR(100) NOT NULL,
+        created_at DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        updated_at DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT UQ_catalog_faces_face UNIQUE (face)
+    );
+END;
+GO
+
+-- seed de referência (Postgres/SQL Server): FF, RF, RTJ
+
 IF OBJECT_ID('dbo.catalog_items', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.catalog_items (
@@ -117,6 +132,7 @@ BEGIN
         rating_id INT NULL,
         seam_type_id INT NULL,
         geometric_standard_id INT NULL,
+        face_id BIGINT NULL,
         has_nace BIT NULL,
         dn_mm DECIMAL(18,6) NULL,
         od_mm DECIMAL(18,6) NULL,
@@ -135,6 +151,10 @@ BEGIN
     );
 END;
 GO
+
+-- Em PostgreSQL (Match Manager), catalog_items.id é a PK e face_id
+-- referencia public.catalog_faces(id). A face faz parte da identidade
+-- técnica para FLANGE / PADDLE BLANK / SPECTACLE BLANK / BLEED RING.
 
 IF OBJECT_ID('dbo.spec_catalog_items', 'U') IS NULL
 BEGIN
