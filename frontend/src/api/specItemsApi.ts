@@ -169,7 +169,6 @@ export interface DashboardStats {
   unique_clients: number;
   unique_specs: number;
   unique_catalog_items: number | null;
-  deduplication_percent: number;
   by_client: Array<{ cliente: string; total: number }>;
   clients_summary: ClientSummaryRow[];
   quality_by_family: FamilyQualityRow[];

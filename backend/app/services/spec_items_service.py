@@ -643,11 +643,7 @@ def get_dashboard_stats(db: Session, **filters: Any) -> dict[str, Any]:
     with_material = int(catalog_quality["with_material"] or 0)
     without_alterdata = int(catalog_quality["without_alterdata"] or 0)
 
-    deduplication_percent = 0.0
-    if total_occurrences > 0 and unique_catalog_items is not None:
-        deduplication_percent = round((1 - (unique_catalog_items / total_occurrences)) * 100, 2)
-
-    # Por cliente ainda depende das ocorrências em spec, mas deduplicando por item_key.
+    # Por cliente ainda depende das ocorrências em spec, agrupando por item_key.
     # A qualidade geral/família/cards é feita pelo catálogo normalizado.
     item_key_identity_sql = "NULLIF(LTRIM(RTRIM(CAST(item_key AS VARCHAR(1000)))), '')"
     by_client_rows = db.execute(
@@ -768,11 +764,9 @@ def get_dashboard_stats(db: Session, **filters: Any) -> dict[str, Any]:
         # de specs e mostra percentuais errados.
         "total_items": int(total),
         "total_occurrences": int(total),
-        "total_spec_occurrences": int(total_occurrences),
         "unique_clients": int(unique_clients),
         "unique_specs": int(unique_specs),
         "unique_catalog_items": unique_catalog_items,
-        "deduplication_percent": deduplication_percent,
         "by_client": [{"cliente": r["cliente"], "total": r["total_occurrences"]} for r in clients_summary],
         "clients_summary": clients_summary,
         "quality_by_family": family_quality,

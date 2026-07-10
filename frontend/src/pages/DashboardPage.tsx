@@ -99,6 +99,26 @@ export default function DashboardPage() {
         </Alert>
       )}
 
+      <Box sx={{ mb: 2 }}>
+        <DashboardFilterAccordion
+          values={draftFilters}
+          onChange={handleFilterChange}
+          onApply={handleApplyFilters}
+          onClear={handleClearFilters}
+          includeExternalItems={draftIncludeExternal}
+          onIncludeExternalItemsChange={setDraftIncludeExternal}
+        />
+      </Box>
+
+      <ActiveFilterChips
+        values={appliedFilters}
+        onRemove={(field) => {
+          const next = { ...appliedFilters, [field]: '' };
+          setAppliedFilters(next);
+          setDraftFilters(next);
+        }}
+      />
+
       {loading || !stats ? (
         <Grid container spacing={2} sx={{ mb: 3 }}>
           {Array.from({ length: 3 }).map((_, index) => (
@@ -150,26 +170,6 @@ export default function DashboardPage() {
           </Box>
         </>
       )}
-
-      <Box sx={{ mb: 2 }}>
-        <DashboardFilterAccordion
-          values={draftFilters}
-          onChange={handleFilterChange}
-          onApply={handleApplyFilters}
-          onClear={handleClearFilters}
-          includeExternalItems={draftIncludeExternal}
-          onIncludeExternalItemsChange={setDraftIncludeExternal}
-        />
-      </Box>
-
-      <ActiveFilterChips
-        values={appliedFilters}
-        onRemove={(field) => {
-          const next = { ...appliedFilters, [field]: '' };
-          setAppliedFilters(next);
-          setDraftFilters(next);
-        }}
-      />
 
       {stats && (
         <Box sx={{ mb: 3, mt: 3 }}>
