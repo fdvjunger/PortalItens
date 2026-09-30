@@ -34,6 +34,8 @@ import { buildDataQualitySummary } from '../utils/dataQualitySummary';
 const ITEM_COLUMNS = [
   'id',
   'cliente',
+  'spec_id',
+  'masterlist_id',
   'item_type',
   'short_code',
   'face_label',

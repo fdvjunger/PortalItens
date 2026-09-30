@@ -48,6 +48,9 @@ export default function DashboardFilterBar({
           <TextField fullWidth size="small" label={FILTER_LABELS.spec_id} value={values.spec_id} onChange={(e) => onChange('spec_id', e.target.value)} />
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
+          <TextField fullWidth size="small" label={FILTER_LABELS.masterlist_id} value={values.masterlist_id} onChange={(e) => onChange('masterlist_id', e.target.value)} />
+        </Grid>
+        <Grid item xs={12} sm={6} md={3}>
           <TextField fullWidth size="small" label={FILTER_LABELS.item_type} value={values.item_type} onChange={(e) => onChange('item_type', e.target.value)} />
         </Grid>
         <Grid item xs={12} sm={6} md={3}>

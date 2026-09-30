@@ -33,7 +33,7 @@ import {
 import { decodeRouteParam, specPath } from '../utils/navigation';
 import { buildDataQualitySummary } from '../utils/dataQualitySummary';
 
-const ITEM_COLUMNS = ['id', 'spec_id', 'item_type', 'short_code', 'face_label', 'schedule', 'material_description', 'weight', 'alterDataID'];
+const ITEM_COLUMNS = ['id', 'spec_id', 'masterlist_id', 'item_type', 'short_code', 'face_label', 'schedule', 'material_description', 'weight', 'alterDataID'];
 
 export default function ClientDetailPage() {
   const { cliente: clienteParam } = useParams();

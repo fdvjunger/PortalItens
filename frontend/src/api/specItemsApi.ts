@@ -11,6 +11,7 @@ export interface SpecItem {
   id: number;
   cliente?: string | null;
   spec_id?: number | null;
+  masterlist_id?: number | null;
   source_page?: number | null;
   item_type?: string | null;
   short_code?: string | null;
@@ -58,6 +59,18 @@ export interface SpecItem {
   face_description?: string | null;
   face_label?: string | null;
   item_description?: string | null;
+  sap_ids?: string[];
+  sap_codes?: string[];
+  sap_descriptions?: string[];
+  sap_match_methods?: string[];
+  sap_match_confidences?: number[];
+  sap_label?: string | null;
+  sap_codes_label?: string | null;
+  sap_descriptions_label?: string | null;
+  sap_match_methods_label?: string | null;
+  sap_confidences_label?: string | null;
+  sap_match_count?: number;
+  sap_best_confidence?: number | null;
   [key: string]: unknown;
 }
 
@@ -81,6 +94,7 @@ export interface SpecItemsQuery {
   material_description?: string;
   mds?: string;
   spec_id?: string | number;
+  masterlist_id?: string | number;
   has_nace?: string;
   rating?: string;
   has_weight?: string;
@@ -88,6 +102,7 @@ export interface SpecItemsQuery {
   has_paint_area?: string;
   has_material?: string;
   face?: string;
+  sap?: string;
   include_external_items?: string;
 }
 
@@ -98,10 +113,40 @@ export interface FamilyQualityRow {
   without_alterdata: number;
   without_paint_area: number;
   without_material: number;
+  without_sap_id?: number;
   pct_without_weight: number;
   pct_without_alterdata: number;
   pct_without_paint_area: number;
   pct_without_material: number;
+  pct_without_sap_id?: number;
+}
+
+export interface CatalogQualityItem {
+  catalog_item_id: number;
+  item_type?: string | null;
+  short_code?: string | null;
+  schedule?: string | null;
+  material_description?: string | null;
+  rating?: string | null;
+  sap_ids?: string[];
+  sap_codes?: string[];
+  sap_descriptions?: string[];
+  sap_match_methods?: string[];
+  sap_match_confidences?: number[];
+  sap_label?: string | null;
+  sap_codes_label?: string | null;
+  sap_descriptions_label?: string | null;
+  sap_match_methods_label?: string | null;
+  sap_confidences_label?: string | null;
+  sap_match_count?: number;
+  sap_best_confidence?: number | null;
+}
+
+export interface CatalogQualityListResponse {
+  page: number;
+  page_size: number;
+  total: number;
+  items: CatalogQualityItem[];
 }
 
 export interface ClientSummaryRow {
@@ -183,6 +228,8 @@ export interface DashboardStats {
     without_paint_area: number;
     with_material: number;
     without_material: number;
+    with_sap_id?: number;
+    without_sap_id?: number;
   };
   total_pipe: number;
   total_flange: number;
@@ -487,6 +534,18 @@ export async function getSpecItem(id: number): Promise<SpecItem> {
 
 export async function exportExcel(payload: ExportExcelPayload): Promise<Blob> {
   const { data } = await http.post('/spec-items/export-excel', payload, {
+    responseType: 'blob',
+  });
+  return data;
+}
+
+export async function getCatalogQualityItems(params: SpecItemsQuery): Promise<CatalogQualityListResponse> {
+  const { data } = await http.get('/spec-items/catalog-quality', { params });
+  return data;
+}
+
+export async function exportCatalogQualityExcel(payload: ExportExcelPayload): Promise<Blob> {
+  const { data } = await http.post('/spec-items/export-catalog-quality-excel', payload, {
     responseType: 'blob',
   });
   return data;

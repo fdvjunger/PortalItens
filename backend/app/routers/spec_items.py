@@ -38,9 +38,11 @@ def get_stats(
     material_description: str | None = None,
     mds: str | None = None,
     spec_id: int | None = None,
+    masterlist_id: int | None = None,
     has_nace: str | None = None,
     rating: str | None = None,
     face: str | None = None,
+    sap: str | None = None,
     has_weight: str | None = None,
     has_alterdata: str | None = None,
     has_paint_area: str | None = None,
@@ -57,9 +59,11 @@ def get_stats(
         material_description=material_description,
         mds=mds,
         spec_id=spec_id,
+        masterlist_id=masterlist_id,
         has_nace=has_nace,
         rating=rating,
         face=face,
+        sap=sap,
         has_weight=has_weight,
         has_alterdata=has_alterdata,
         has_paint_area=has_paint_area,
@@ -83,9 +87,11 @@ def list_spec_items(
     material_description: str | None = None,
     mds: str | None = None,
     spec_id: int | None = None,
+    masterlist_id: int | None = None,
     has_nace: str | None = None,
     rating: str | None = None,
     face: str | None = None,
+    sap: str | None = None,
     has_weight: str | None = None,
     has_alterdata: str | None = None,
     has_paint_area: str | None = None,
@@ -109,8 +115,10 @@ def list_spec_items(
                 "material_description": material_description,
                 "mds": mds,
                 "spec_id": spec_id,
+                "masterlist_id": masterlist_id,
                 "has_nace": has_nace,
                 "face": face,
+                "sap": sap,
             },
         )
         result = spec_items_service.list_spec_items(
@@ -127,9 +135,11 @@ def list_spec_items(
             material_description=material_description,
             mds=mds,
             spec_id=spec_id,
+            masterlist_id=masterlist_id,
             has_nace=has_nace,
             rating=rating,
             face=face,
+            sap=sap,
             has_weight=has_weight,
             has_alterdata=has_alterdata,
             has_paint_area=has_paint_area,
@@ -203,6 +213,88 @@ def export_excel(payload: ExportExcelRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
+@router.get("/catalog-quality")
+def list_catalog_quality(
+    db: Session = Depends(get_db),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=500),
+    global_search: str | None = None,
+    sort_by: str | None = "catalog_item_id",
+    sort_dir: str = "asc",
+    cliente: str | None = None,
+    item_type: str | None = None,
+    short_code: str | None = None,
+    schedule: str | None = None,
+    material_description: str | None = None,
+    mds: str | None = None,
+    spec_id: int | None = None,
+    masterlist_id: int | None = None,
+    has_nace: str | None = None,
+    rating: str | None = None,
+    face: str | None = None,
+    sap: str | None = None,
+    has_weight: str | None = None,
+    has_alterdata: str | None = None,
+    has_paint_area: str | None = None,
+    has_material: str | None = None,
+    include_external_items: str | None = None,
+):
+    try:
+        return spec_items_service.list_catalog_quality_items(
+            db,
+            page=page,
+            page_size=page_size,
+            global_search=global_search,
+            sort_by=sort_by,
+            sort_dir=sort_dir,
+            cliente=cliente,
+            item_type=item_type,
+            short_code=short_code,
+            schedule=schedule,
+            material_description=material_description,
+            mds=mds,
+            spec_id=spec_id,
+            masterlist_id=masterlist_id,
+            has_nace=has_nace,
+            rating=rating,
+            face=face,
+            sap=sap,
+            has_weight=has_weight,
+            has_alterdata=has_alterdata,
+            has_paint_area=has_paint_area,
+            has_material=has_material,
+            include_external_items=include_external_items,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/export-catalog-quality-excel")
+def export_catalog_quality_excel(payload: ExportExcelRequest, db: Session = Depends(get_db)):
+    filters = {
+        "global_search": payload.global_search,
+        **payload.filters,
+    }
+    try:
+        export_columns, rows = spec_items_service.fetch_catalog_quality_for_export(
+            db,
+            columns=payload.columns or None,
+            sort_by=payload.sort_by,
+            sort_dir=payload.sort_dir,
+            **filters,
+        )
+        content = excel_service.build_export_workbook(export_columns, rows, sheet_title="catalog_quality")
+        return StreamingResponse(
+            iter([content]),
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": 'attachment; filename="catalog_quality_export.xlsx"'},
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
 @router.get("/export-template")
 def export_template(db: Session = Depends(get_db)):
     content = excel_service.build_template_workbook(db)
@@ -224,6 +316,7 @@ def list_clients(
     material_description: str | None = None,
     mds: str | None = None,
     spec_id: int | None = None,
+    masterlist_id: int | None = None,
     has_nace: str | None = None,
     rating: str | None = None,
     has_weight: str | None = None,
@@ -242,6 +335,7 @@ def list_clients(
         material_description=material_description,
         mds=mds,
         spec_id=spec_id,
+        masterlist_id=masterlist_id,
         has_nace=has_nace,
         rating=rating,
         has_weight=has_weight,
@@ -263,6 +357,7 @@ def get_client(
     material_description: str | None = None,
     mds: str | None = None,
     spec_id: int | None = None,
+    masterlist_id: int | None = None,
     has_nace: str | None = None,
     rating: str | None = None,
     has_weight: str | None = None,
@@ -281,6 +376,7 @@ def get_client(
         material_description=material_description,
         mds=mds,
         spec_id=spec_id,
+        masterlist_id=masterlist_id,
         has_nace=has_nace,
         rating=rating,
         has_weight=has_weight,
@@ -302,6 +398,7 @@ def list_specs(
     material_description: str | None = None,
     mds: str | None = None,
     spec_id: int | None = None,
+    masterlist_id: int | None = None,
     has_nace: str | None = None,
     rating: str | None = None,
     has_weight: str | None = None,
@@ -320,6 +417,7 @@ def list_specs(
         material_description=material_description,
         mds=mds,
         spec_id=spec_id,
+        masterlist_id=masterlist_id,
         has_nace=has_nace,
         rating=rating,
         has_weight=has_weight,
@@ -341,6 +439,7 @@ def get_spec(
     schedule: str | None = None,
     material_description: str | None = None,
     mds: str | None = None,
+    masterlist_id: int | None = None,
     has_nace: str | None = None,
     rating: str | None = None,
     has_weight: str | None = None,
@@ -359,6 +458,7 @@ def get_spec(
         schedule=schedule,
         material_description=material_description,
         mds=mds,
+        masterlist_id=masterlist_id,
         has_nace=has_nace,
         rating=rating,
         has_weight=has_weight,

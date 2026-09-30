@@ -1,4 +1,4 @@
-# Itens Portal
+# Catálogo Técnico
 
 Aplicação web para visualizar, filtrar, pesquisar, importar e exportar Excel da tabela `spec_items` em PostgreSQL.
 

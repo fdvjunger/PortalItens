@@ -161,6 +161,7 @@ BEGIN
     CREATE TABLE dbo.spec_catalog_items (
         id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
         spec_id BIGINT NOT NULL,
+        masterlist_id BIGINT NULL,
         catalog_item_id INT NOT NULL,
         source_page INT NULL,
         eds_vds NVARCHAR(200) NULL,
@@ -185,6 +186,17 @@ BEGIN
         created_at DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
         updated_at DATETIME2 NULL
     );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE name = 'idx_spec_catalog_items_masterlist_id'
+      AND object_id = OBJECT_ID('dbo.spec_catalog_items')
+)
+BEGIN
+    CREATE INDEX idx_spec_catalog_items_masterlist_id
+    ON dbo.spec_catalog_items (masterlist_id);
 END;
 GO
 

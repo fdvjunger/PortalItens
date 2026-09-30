@@ -29,8 +29,13 @@ interface DataTableProps {
   onView: (id: number) => void;
 }
 
-function formatValue(value: unknown): string {
-  if (value === null || value === undefined) return '';
+const SAP_DISPLAY_COLUMNS = new Set(['sap_label', 'sap_codes_label']);
+
+function formatValue(value: unknown, column?: string): string {
+  if (value === null || value === undefined || value === '') {
+    if (column && SAP_DISPLAY_COLUMNS.has(column)) return 'Não vinculado';
+    return '';
+  }
   if (typeof value === 'boolean') return value ? 'Sim' : 'Não';
   return String(value);
 }
@@ -91,7 +96,7 @@ export default function DataTable({
                 </TableCell>
                 {columns.map((column) => (
                   <TableCell key={`${row.id}-${column}`}>
-                    {formatValue(row[column])}
+                    {formatValue(row[column], column)}
                   </TableCell>
                 ))}
               </TableRow>

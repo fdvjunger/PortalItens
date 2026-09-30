@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS spec_items (
     cliente text NULL,
 
     spec_id bigint NULL,
+    masterlist_id bigint NULL,
     source_page integer NULL,
     item_type text NULL,
     short_code text NULL,
@@ -58,6 +59,9 @@ ON spec_items(cliente);
 
 CREATE INDEX IF NOT EXISTS idx_spec_items_spec_id
 ON spec_items(spec_id);
+
+CREATE INDEX IF NOT EXISTS idx_spec_items_masterlist_id
+ON spec_items(masterlist_id);
 
 CREATE INDEX IF NOT EXISTS idx_spec_items_item_type
 ON spec_items(item_type);

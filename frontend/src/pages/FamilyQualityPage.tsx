@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Chip, Typography } from '@mui/material';
+import { Alert, Box, Typography } from '@mui/material';
 import ActiveFilterChips from '../components/dashboard/ActiveFilterChips';
 import DashboardFilterAccordion, { emptySpecItemsFilters } from '../components/dashboard/DashboardFilterAccordion';
+import CadastralQualityGauge from '../components/dashboard/CadastralQualityGauge';
 import DataQualityTable from '../components/dashboard/DataQualityTable';
-import SectionHeader from '../components/dashboard/SectionHeader';
 import EmptyState from '../components/common/EmptyState';
 import TableSkeleton from '../components/common/TableSkeleton';
 import { DashboardStats, getApiErrorMessage, getDashboardStats } from '../api/specItemsApi';
 import { SpecItemsFilterValues, filtersToQuery } from '../types/filters';
 import { stepTokens } from '../theme/tokens';
-import { PRODUCTIVE_DASHBOARD_NOTE } from '../utils/productiveDashboard';
-import { buildDataQualitySummary } from '../utils/dataQualitySummary';
+import { buildDataQualitySummary, computeOverallCadastralQuality } from '../utils/dataQualitySummary';
 
 export default function FamilyQualityPage() {
   const [draftFilters, setDraftFilters] = useState<SpecItemsFilterValues>(emptySpecItemsFilters);
@@ -62,6 +61,16 @@ export default function FamilyQualityPage() {
     setIncludeExternalItems(false);
   };
 
+  const qualitySummary = useMemo(
+    () => (stats ? buildDataQualitySummary(stats.total_occurrences, stats.distribution) : null),
+    [stats],
+  );
+
+  const overallQuality = useMemo(
+    () => (qualitySummary ? computeOverallCadastralQuality(qualitySummary) : null),
+    [qualitySummary],
+  );
+
   return (
     <Box>
       <Box
@@ -71,17 +80,33 @@ export default function FamilyQualityPage() {
           borderRadius: 3,
           color: '#fff',
           background: stepTokens.gradient,
+          display: 'flex',
+          flexDirection: { xs: 'column', md: 'row' },
+          alignItems: { xs: 'stretch', md: 'center' },
+          justifyContent: 'space-between',
+          gap: { xs: 2, md: 3 },
         }}
       >
-        <Typography variant="h4" sx={{ color: '#fff', mb: 1, fontSize: { xs: '1.5rem', md: '2.125rem' } }}>
-          Qualidade cadastral por família
-        </Typography>
-        <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.9)', maxWidth: 760 }}>
-          Percentuais de lacunas por item_type. Ordene as colunas para priorizar famílias com maior impacto.
-        </Typography>
-        <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.82)', mt: 1, maxWidth: 820 }}>
-          {PRODUCTIVE_DASHBOARD_NOTE}
-        </Typography>
+        <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center' }}>
+          <Typography variant="h4" sx={{ color: '#fff', fontSize: { xs: '1.25rem', md: '1.75rem' }, fontWeight: 700 }}>
+            ÍNDICE DE QUALIDADE DOS CAMPOS DO BANCO
+          </Typography>
+        </Box>
+
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: { xs: 'center', md: 'flex-end' },
+            alignItems: 'center',
+            flexShrink: 0,
+          }}
+        >
+          {overallQuality !== null ? (
+            <CadastralQualityGauge value={overallQuality} size={220} />
+          ) : (
+            <Box sx={{ width: 220, height: 136, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.08)' }} />
+          )}
+        </Box>
       </Box>
 
       <Box sx={{ mb: 2 }}>
@@ -110,23 +135,17 @@ export default function FamilyQualityPage() {
         </Alert>
       )}
 
-      <SectionHeader
-        title="Famílias / item types"
-        subtitle="Clique nos cabeçalhos para ordenar. Role horizontalmente em telas menores."
-        badge={
-          stats ? (
-            <Chip size="small" label={`${stats.quality_by_family.length} famílias`} color="primary" variant="outlined" />
-          ) : undefined
-        }
-      />
-
       {loading ? (
-        <TableSkeleton columns={6} rows={12} />
-      ) : stats?.quality_by_family.length ? (
+        <TableSkeleton columns={7} rows={12} />
+      ) : stats?.quality_by_family.length && qualitySummary ? (
         <DataQualityTable
           rows={stats.quality_by_family}
-          summary={buildDataQualitySummary(stats.total_occurrences, stats.distribution)}
+          summary={qualitySummary}
           maxHeight="none"
+          itemTypeLabel="Tipo de item"
+          itemTypeShortLabel="Tipo"
+          hideSummaryFamilyLabel
+          metricMode="complete"
         />
       ) : (
         <EmptyState

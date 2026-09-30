@@ -38,10 +38,10 @@ def _write_data_sheet(ws: Worksheet, columns: list[str], rows: list[dict[str, An
         ws.column_dimensions[get_column_letter(idx)].width = 18
 
 
-def build_export_workbook(columns: list[str], rows: list[dict[str, Any]]) -> bytes:
+def build_export_workbook(columns: list[str], rows: list[dict[str, Any]], *, sheet_title: str = "spec_items") -> bytes:
     wb = Workbook()
     ws = wb.active
-    ws.title = "spec_items"
+    ws.title = sheet_title
     _write_data_sheet(ws, columns, rows)
 
     buffer = io.BytesIO()
@@ -75,6 +75,8 @@ def build_template_workbook(db: Session) -> bytes:
             notes = "Cliente do item. Pode ser NULL. Sem valor default."
         elif name == "id":
             notes = "Identificador único. Deixe vazio para gerar automaticamente na importação."
+        elif name == "masterlist_id":
+            notes = "Identificador da master list. Filtro e ordenação disponíveis na listagem."
         elif name == "face":
             notes = "Código da face (FF/RF/RTJ). Somente leitura enriquecida do catálogo; não inventar default."
         elif name == "face_description":
@@ -83,10 +85,24 @@ def build_template_workbook(db: Session) -> bytes:
             notes = "Rótulo combinado (ex.: RF - Face com ressalto). Campo virtual de leitura."
         elif name == "item_description":
             notes = "Descrição técnica montada para UI/export. Inclui face apenas se existir."
+        elif name == "sap_label":
+            notes = "Códigos SAP vinculados (agregados, somente leitura)."
+        elif name == "sap_codes_label":
+            notes = "Lista de sap_codigo vinculados ao item de catálogo."
+        elif name == "sap_descriptions_label":
+            notes = "Descrições SAP agregadas."
+        elif name == "sap_match_methods_label":
+            notes = "Métodos de match SAP agregados."
+        elif name == "sap_confidences_label":
+            notes = "Confianças de match SAP agregadas."
+        elif name == "sap_match_count":
+            notes = "Quantidade de vínculos SAP para o item."
+        elif name == "sap_best_confidence":
+            notes = "Maior confiança entre os matches SAP."
         ws_meta.append([name, col["data_type"], required, notes])
 
     buffer = io.BytesIO()
     wb.save(buffer)
     buffer.seek(0)
     return buffer.getvalue()
-
+

@@ -53,6 +53,7 @@ OCCURRENCE_FIELDS = frozenset(
         "weight_match_method",
         "weight_match_confidence",
         "alterDataID",
+        "masterlist_id",
         "legacy_r",
         "cliente",
         "r",

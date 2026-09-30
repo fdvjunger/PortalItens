@@ -21,6 +21,9 @@ COLUMN_SYNONYMS = {
     "ALTERDATAID": "alterDataID",
     "ALTERDATA ID": "alterDataID",
     "ALTERDATA_ID": "alterDataID",
+    "MASTERLISTID": "masterlist_id",
+    "MASTERLIST ID": "masterlist_id",
+    "MASTERLIST_ID": "masterlist_id",
 }
 
 

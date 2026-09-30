@@ -13,6 +13,7 @@ import {
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { getSpecItem, SpecItem } from '../api/specItemsApi';
+import { columnLabel } from '../utils/columnLabels';
 
 function formatValue(value: unknown): string {
   if (value === null || value === undefined) return '—';
@@ -20,7 +21,15 @@ function formatValue(value: unknown): string {
   return String(value);
 }
 
-const HIDDEN_IN_GRID = new Set(['item_description', 'face_label']);
+const HIDDEN_IN_GRID = new Set([
+  'item_description',
+  'face_label',
+  'sap_ids',
+  'sap_codes',
+  'sap_descriptions',
+  'sap_match_methods',
+  'sap_match_confidences',
+]);
 
 export default function SpecItemDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -78,6 +87,15 @@ export default function SpecItemDetailPage() {
           color="primary"
           variant="outlined"
           label={item.face_label || item.face}
+          sx={{ mb: 2, mr: 1 }}
+        />
+      )}
+
+      {(item.sap_label || (item.sap_codes && item.sap_codes.length > 0)) && (
+        <Chip
+          color="secondary"
+          variant="outlined"
+          label={`SAP: ${item.sap_label || item.sap_codes?.join(', ')}`}
           sx={{ mb: 2 }}
         />
       )}
@@ -88,7 +106,7 @@ export default function SpecItemDetailPage() {
             {fields.map((field) => (
               <Grid item xs={12} sm={6} md={4} key={field}>
                 <Typography variant="caption" color="text.secondary">
-                  {field}
+                  {columnLabel(field)}
                 </Typography>
                 <Typography variant="body1">{formatValue(item[field])}</Typography>
               </Grid>

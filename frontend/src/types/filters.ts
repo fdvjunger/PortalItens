@@ -7,9 +7,11 @@ export interface SpecItemsFilterValues {
   material_description: string;
   mds: string;
   spec_id: string;
+  masterlist_id: string;
   has_nace: string;
   rating: string;
   face: string;
+  sap: string;
   has_weight: string;
   has_alterdata: string;
   has_paint_area: string;
@@ -25,9 +27,11 @@ export const emptySpecItemsFilters: SpecItemsFilterValues = {
   material_description: '',
   mds: '',
   spec_id: '',
+  masterlist_id: '',
   has_nace: '',
   rating: '',
   face: '',
+  sap: '',
   has_weight: '',
   has_alterdata: '',
   has_paint_area: '',
@@ -43,9 +47,11 @@ export const FILTER_LABELS: Record<keyof SpecItemsFilterValues, string> = {
   material_description: 'Material',
   mds: 'MDS',
   spec_id: 'Spec',
+  masterlist_id: 'Masterlist ID',
   has_nace: 'Has NACE',
   rating: 'Rating',
   face: 'Face',
+  sap: 'SAP ID / código',
   has_weight: 'Com peso',
   has_alterdata: 'Com AlterDataID',
   has_paint_area: 'Com área de pintura',

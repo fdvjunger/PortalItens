@@ -5,13 +5,22 @@ interface PercentIndicatorProps {
   value: number;
   label?: string;
   invertSeverity?: boolean;
+  compact?: boolean;
 }
 
-export default function PercentIndicator({ value, label, invertSeverity = false }: PercentIndicatorProps) {
+export default function PercentIndicator({ value, label, invertSeverity = false, compact = false }: PercentIndicatorProps) {
   const severity: QualitySeverity = invertSeverity
     ? qualitySeverity(100 - value)
     : qualitySeverity(value);
   const color = qualityColor(severity);
+
+  if (compact) {
+    return (
+      <Typography variant="caption" fontWeight={700} sx={{ color, whiteSpace: 'nowrap' }}>
+        {value.toFixed(1)}%
+      </Typography>
+    );
+  }
 
   return (
     <Box>

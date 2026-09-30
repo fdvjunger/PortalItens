@@ -154,6 +154,7 @@ def _occurrence_values(payload: dict[str, Any], dimension_ids: dict[str, int | N
         "weight_match_method": payload.get("weight_match_method"),
         "weight_match_confidence": _decimal_or_none(payload.get("weight_match_confidence")),
         "alterDataID": payload.get("alterDataID"),
+        "masterlist_id": payload.get("masterlist_id"),
         "legacy_r": _decimal_or_none(payload.get("legacy_r") or payload.get("r")),
         "client_id": dimension_ids.get("client_id"),
         "updated_at": datetime.utcnow(),

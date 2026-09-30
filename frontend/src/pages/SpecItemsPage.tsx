@@ -40,12 +40,24 @@ const DEFAULT_VISIBLE_COLUMNS = [
   'material_description',
   'mds',
   'rating',
+  'sap_label',
   'spec_id',
+  'masterlist_id',
   'has_nace',
   'alterDataID',
 ];
 
-const ENSURE_IN_SELECTOR = ['face', 'face_label', 'face_description', 'item_description'] as const;
+const ENSURE_IN_SELECTOR = [
+  'face',
+  'face_label',
+  'face_description',
+  'item_description',
+  'sap_label',
+  'sap_codes_label',
+  'sap_descriptions_label',
+  'sap_match_methods_label',
+  'sap_confidences_label',
+] as const;
 
 const initialFilters: SpecItemsFilterValues = { ...emptySpecItemsFilters };
 
@@ -113,9 +125,11 @@ export default function SpecItemsPage() {
         material_description: filters.material_description || undefined,
         mds: filters.mds || undefined,
         spec_id: filters.spec_id || undefined,
+        masterlist_id: filters.masterlist_id || undefined,
         has_nace: filters.has_nace || undefined,
         rating: filters.rating || undefined,
         face: filters.face || undefined,
+        sap: filters.sap || undefined,
         has_weight: filters.has_weight || undefined,
         has_alterdata: filters.has_alterdata || undefined,
         has_paint_area: filters.has_paint_area || undefined,
@@ -163,6 +177,11 @@ export default function SpecItemsPage() {
     }
     if (!cols.includes('item_description') && visibleColumns.includes('item_description')) {
       cols.push('item_description');
+    }
+    if (cols.includes('sap_label')) {
+      for (const extra of ['sap_codes_label', 'sap_descriptions_label', 'sap_match_methods_label', 'sap_confidences_label', 'sap_match_count', 'sap_best_confidence']) {
+        if (!cols.includes(extra)) cols.push(extra);
+      }
     }
     return cols;
   }, [visibleColumns]);

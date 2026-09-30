@@ -40,7 +40,7 @@ export default function CatalogPage() {
           Catálogo
         </Typography>
         <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.9)', maxWidth: 760 }}>
-          Itens cadastrados no catálogo normalizado do portal.
+          Itens cadastrados no catálogo normalizado.
         </Typography>
         <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.82)', mt: 1 }}>
           {PRODUCTIVE_DASHBOARD_NOTE}

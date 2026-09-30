@@ -32,6 +32,7 @@ for sql_file in [
     "006_import_diff_raw_parsed.sql",
     "007_import_diff_coercion.sql",
     "003_add_import_diff_coercion_columns.sql",
+    "009_add_masterlist_id.sql",
 ]:
     sql = (DATABASE_DIR / sql_file).read_text(encoding="utf-8")
     with app_engine.begin() as conn:

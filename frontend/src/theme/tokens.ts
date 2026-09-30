@@ -43,3 +43,8 @@ export function qualityColor(severity: QualitySeverity): string {
       return stepTokens.neutral500;
   }
 }
+
+/** Cor para percentual de completude (maior = melhor). */
+export function coverageColor(completePercent: number): string {
+  return qualityColor(qualitySeverity(100 - completePercent));
+}

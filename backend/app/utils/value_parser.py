@@ -53,6 +53,8 @@ INTEGER_COLUMNS = {
 
     "spec_id",
 
+    "masterlist_id",
+
     "source_page",
 
     "sort_order",
