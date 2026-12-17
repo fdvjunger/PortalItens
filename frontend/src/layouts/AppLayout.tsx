@@ -62,9 +62,6 @@ export default function AppLayout() {
       >
         {!showCollapsed && (
           <Box>
-            <Typography variant="subtitle2" sx={{ color: stepTokens.secondary, fontWeight: 700, letterSpacing: 1 }}>
-              STEP
-            </Typography>
             <Typography variant="h6" noWrap sx={{ fontWeight: 700, lineHeight: 1.1 }}>
               {MODULE_NAME}
             </Typography>
@@ -117,7 +114,7 @@ export default function AppLayout() {
       {!showCollapsed && (
         <Box sx={{ mt: 'auto', p: 2 }}>
           <Typography variant="caption" color="text.secondary">
-            STEP Integrated Solutions
+            Portal de Materiais
           </Typography>
         </Box>
       )}
